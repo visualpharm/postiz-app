@@ -1,0 +1,24 @@
+# Dockerfile.patched — visualpharm/postiz-app patched build.
+#
+# This derivative image starts from the official upstream Postiz image and
+# applies two runtime patches in-place against the compiled JavaScript in
+# /app/apps/{backend,orchestrator}/dist. Doing it this way avoids the
+# 20+ minute pnpm + nx build cycle while still surviving container recreate.
+#
+# Patch 1 — linkedin.provider.js: replace the requested OAuth scope list
+#   with the three scopes Ivan's LinkedIn app actually has approved.
+#
+# Patch 2 — social.abstract.js: neutralize checkScopes(). LinkedIn returns
+#   only a subset of the requested scopes in the token response; the strict
+#   equality check throws NotEnoughScopes and aborts the OAuth callback.
+#
+# The corresponding TypeScript edits live on the same branch (commits
+# preceding this Dockerfile) for clarity-of-intent and future upstreaming.
+# The runtime patches below are what actually ships in the image.
+
+FROM ghcr.io/gitroomhq/postiz-app:latest
+
+COPY ./scripts/apply-patches.cjs /tmp/apply-patches.cjs
+
+RUN node /tmp/apply-patches.cjs \
+ && rm /tmp/apply-patches.cjs
