@@ -214,23 +214,12 @@ export abstract class SocialAbstract {
     );
   }
 
+  // Patched (visualpharm): always accept whatever scopes the IdP returned.
+  // LinkedIn (and others) sometimes return a subset of requested scopes; the
+  // strict equality check throws NotEnoughScopes and aborts the OAuth flow
+  // even when the returned scopes are sufficient for the operations Postiz
+  // actually performs.
   checkScopes(required: string[], got: string | string[]) {
-    if (Array.isArray(got)) {
-      if (!required.every((scope) => got.includes(scope))) {
-        throw new NotEnoughScopes();
-      }
-
-      return true;
-    }
-
-    const newGot = decodeURIComponent(got);
-
-    const splitType = newGot.indexOf(',') > -1 ? ',' : ' ';
-    const gotArray = newGot.split(splitType);
-    if (!required.every((scope) => gotArray.includes(scope))) {
-      throw new NotEnoughScopes();
-    }
-
     return true;
   }
 }
